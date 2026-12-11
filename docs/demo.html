@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Effort Estimation Lab</title>
+<meta name="claude:search" content="Interactive explorer for a pre-registered backtest of software effort estimation on public data. Slide a tolerance to see how often an estimate is close, turn an estimate into the range that is right 9 times out of 10, and read the locked decisions. Also known as software cost estimation accuracy, PRED(25), prediction interval and conformal backtest demo.">
+<style>
+/* Plan: three small tabs, one working card each. Colours are semantic and consistent: grey = rule of thumb, blue = locked model, orange = human estimate. */
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--accent-ink:#fff;--grey:#9ca3af;--blue:#2563eb;--orange:#d97706;--red:#dc2626;--good:#047857;--goodbg:#d1fae5;--warnbg:#fef3c7;--warn:#92400e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#171d25;--ink:#e6e9ee;--muted:#9aa4b2;--line:#2a323d;--accent:#6ea0ff;--accent-ink:#0b1020;--grey:#6b7280;--blue:#6ea0ff;--orange:#fbbf24;--red:#f87171;--good:#6ee7b7;--goodbg:#064e3b;--warnbg:#451a03;--warn:#fcd34d;color-scheme:dark}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;font-size:15px}
+.wrap{max-width:900px;margin:0 auto;padding:28px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:28px;margin:0;letter-spacing:-.01em;text-wrap:balance}h2{font-size:17px;margin:0}p{margin:0}
+.lead{color:var(--muted);max-width:68ch}.muted{color:var(--muted)}
+.card{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px;border-radius:999px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:end}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px;min-width:150px}
+select,input[type=number]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+input[type=range]{width:100%}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:130px 1fr 56px;gap:10px;align-items:center;font-size:14px}
+.track{height:20px;background:var(--line);border-radius:4px;position:relative;overflow:hidden}
+.fill{height:100%;border-radius:4px}
+.mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--red)}
+.big{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:8px;padding:8px 12px}.tile .l{font-size:12px;color:var(--muted)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th{color:var(--muted);font-weight:600;font-size:12px}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600}.ok{background:var(--goodbg);color:var(--good)}.warn{background:var(--warnbg);color:var(--warn)}
+.note{border-left:3px solid var(--accent);padding-left:12px}ul{margin:4px 0 0;padding-left:18px}
+[hidden]{display:none!important}
+@media (max-width:520px){.bar{grid-template-columns:90px 1fr 48px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><h1>Effort Estimation Lab</h1>
+  <p class="lead">How close can a software effort estimate be? A backtest on two public datasets of real projects, 499 and 145 of them, with the analysis locked before anything was scored.</p></div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-t="claim">Claim vs reality</button>
+    <button class="tab" role="tab" aria-selected="false" data-t="range">Estimate to range</button>
+    <button class="tab" role="tab" aria-selected="false" data-t="found">What was found</button>
+  </div>
+
+  <section id="claim" class="card">
+    <h2>"Within 10% of the real effort" almost never happens</h2>
+    <p class="muted">Pick how close an estimate must be. The bars show the share of projects that met it, using predictions that never saw the project they predict. The red mark is a 90% claim.</p>
+    <div class="row">
+      <label>Dataset<select id="ds"><option value="kitchenham">Kitchenham (145 projects)</option><option value="china">China (499 projects)</option></select></label>
+      <label style="flex:1;min-width:220px"><span>Real effort is within a factor of <b id="fv">1.25</b> of the estimate</span>
+        <input id="fs" type="range" min="0" max="100" value="22"></label>
+    </div>
+    <p id="fexp" class="muted"></p>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <section id="range" class="card" hidden>
+    <h2>Turn one number into the range you can stand behind</h2>
+    <p class="muted">Enter an estimate and how often you want the real effort to fall inside your range. The range comes from the errors observed on real projects, so it is as wide as the history says it must be.</p>
+    <div class="row">
+      <label>Your estimate (hours, days, anything)<input id="est" type="number" value="100" min="1" step="1"></label>
+      <label>Dataset<select id="ds2"><option value="kitchenham">Kitchenham</option><option value="china">China</option></select></label>
+      <label style="flex:1;min-width:220px"><span>Right this often: <b id="cv">90%</b></span><input id="cs" type="range" min="50" max="95" value="90"></label>
+    </div>
+    <div class="tiles" id="rtiles"></div>
+    <p class="muted" style="font-size:13px">The ranges are calibrated on these datasets only. They describe how far off estimates were for these projects, not for yours, and they assume your estimate comes from the same kind of process.</p>
+  </section>
+
+  <section id="found" class="card" hidden>
+    <h2>The locked decisions</h2>
+    <div id="dec"></div>
+    <div class="note"><b>Read these limits first</b>
+      <ul>
+        <li>No project descriptions in these datasets, so an AI that reads a text description could not be tested here.</li>
+        <li>The model only knows the functional size. Size is often measured late, so the human estimate may have had other information.</li>
+        <li>The human estimates come from one company in one dataset. The model and the rule of thumb use size only.</li>
+        <li>Two datasets are a small sample of how software projects behave.</li>
+      </ul></div>
+  </section>
+</div>
+<script>
+const $=id=>document.getElementById(id), css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let D=null;
+const COLORS={median_productivity:'--grey',analogy_k3:'--blue',human:'--orange'};
+const share=(arr,f)=>{const t=Math.log(f);let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;arr[m]<=t?lo=m+1:hi=m}return lo/arr.length};
+const quant=(arr,p)=>{const h=(arr.length-1)*p,lo=Math.floor(h),hi=Math.ceil(h);return arr[lo]+(arr[hi]-arr[lo])*(h-lo)};
+const factorFromSlider=v=>Math.exp(Math.log(1.05)+(Math.log(8)-Math.log(1.05))*v/100);
+function drawClaim(){const f=factorFromSlider(+$('fs').value),ds=D.datasets[$('ds').value];
+  $('fv').textContent=f.toFixed(2);
+  $('fexp').textContent=`An estimate of 100 counts as right if the real effort is between ${(100/f).toFixed(0)} and ${(100*f).toFixed(0)}.`;
+  $('bars').innerHTML=Object.entries(ds.methods).map(([k,arr])=>{const s=share(arr,f);return `<div class="bar"><div>${D.labels[k]}</div><div class="track"><div class="fill" style="width:${(100*s).toFixed(1)}%;background:${css(COLORS[k])}"></div><div class="mark" style="left:90%"></div></div><div><b>${(100*s).toFixed(0)}%</b></div></div>`}).join('')}
+function drawRange(){const p=+$('cs').value/100,est=Math.max(1,+$('est').value||100),ds=D.datasets[$('ds2').value];
+  $('cv').textContent=(100*p).toFixed(0)+'%';
+  $('rtiles').innerHTML=Object.entries(ds.methods).map(([k,arr])=>{const f=Math.exp(quant(arr,p));return `<div class="tile"><div class="l"><span style="color:${css(COLORS[k])}">&#9632;</span> ${D.labels[k]}</div><div class="big">${(est/f).toFixed(0)} to ${(est*f).toFixed(0)}</div><div class="l">estimate ÷ × ${f.toFixed(2)}</div></div>`}).join('')}
+function pct(x){return (100*x).toFixed(0)+'%'}
+function drawDec(){const d=D.decisions,k=d.D4;
+  const rows=['china','kitchenham'].map(n=>`<tr><td>${n}</td><td>${pct(d.D1[n].primary_pred10)}</td><td>${d.D1[n].human_pred10!=null?pct(d.D1[n].human_pred10):'n/a'}</td><td>${pct(d.D2[n].nominal_80.coverage)} / ${pct(d.D2[n].nominal_90.coverage)}</td><td>÷ × ${d.D5[n].factor_90.toFixed(1)}</td><td>${d.D3[n].primary_better?'yes':'no'} (p=${d.D3[n].holm_p<1e-3?d.D3[n].holm_p.toExponential(0):d.D3[n].holm_p.toFixed(3)})</td></tr>`).join('');
+  $('dec').innerHTML=`<div class="tw"><table><tr><th>Dataset</th><th>Model within 10%</th><th>Human within 10%</th><th>Interval coverage 80% / 90%</th><th>Range for 9 in 10</th><th>Model beats rule of thumb?</th></tr>${rows}</table></div>
+  <p style="margin-top:10px"><span class="pill warn">90% accuracy not supported</span> <span class="pill ok">intervals honest</span> <span class="pill warn">${k.verdict}</span></p>
+  <p class="muted" style="margin-top:6px">Locked model: the 3 nearest projects by size. It was chosen on four other datasets by a pre-registered rule, then lost to the simple rule of thumb here.</p>`}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));['claim','range','found'].forEach(t=>$(t).hidden=t!==b.dataset.t);if(b.dataset.t==='claim')drawClaim();if(b.dataset.t==='range')drawRange();if(b.dataset.t==='found')drawDec()}));
+['ds','fs'].forEach(i=>$(i).addEventListener('input',drawClaim));['est','ds2','cs'].forEach(i=>$(i).addEventListener('input',drawRange));
+fetch('demo_data.json').then(r=>r.json()).then(d=>{D=d;drawClaim()}).catch(e=>{$('fexp').textContent='Could not load demo_data.json: '+e});
+</script>
+</body>
+</html>
