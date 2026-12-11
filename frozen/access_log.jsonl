@@ -1,0 +1,3 @@
+{"at": "2026-12-11T09:11:39+00:00", "event": "tune", "primary": "analogy_k3"}
+{"at": "2026-12-11T09:11:45+00:00", "event": "freeze", "plan_sha": "edfebd575e5f407e", "primary": "analogy_k3"}
+{"at": "2026-12-11T09:12:08+00:00", "event": "frozen", "repeat": false, "primary": "analogy_k3"}
