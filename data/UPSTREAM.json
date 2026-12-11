@@ -1,0 +1,12 @@
+{
+  "base_url": "https://raw.githubusercontent.com/danrodgar/DASE/37945fbc20797ce85327dec10591051d7c0a1f6f/datasets/effortEstimation/",
+  "origin": "Public software-effort datasets (Desharnais, Maxwell, Miyazaki94, NASA93, China, Kitchenham) as mirrored in github.com/danrodgar/DASE, pinned to a commit. The mirror repository is CC0; the datasets were donated by their original authors (PROMISE repository and others) and are not redistributed here.",
+  "files": {
+    "china.arff": "a472f7f22ac96af7f87dbaaa3110715ea47a399b2b3a7ba82ad88e4456851e12",
+    "desharnais.arff": "9bef65a006386a0b23afbbb001153a3c2af7a77ecae6f97587df223cdddfa80d",
+    "kitchenham.arff": "fc38449193b40c1098316fb5f23c77f83b3bebded0c0d48a8835d898ba8dbcb6",
+    "maxwell.arff": "c8e6890150fa5d63d7e17de214495f311c6425778e48aca9cc1b793201c2a5a1",
+    "miyazaki94.arff": "7907b3cc095d75d920f28fc3e8e630cc525a120b4e6e097b1621b0bbff9ef18b",
+    "nasa93.arff": "bcc97ecc9ab3f0f05da692075288d682478866bf8a7bb2b779b6b8de617d41d5"
+  }
+}
