@@ -1,0 +1,45 @@
+{
+ "datasets": {
+  "frozen": [
+   "china",
+   "kitchenham"
+  ],
+  "tuning": [
+   "desharnais",
+   "maxwell",
+   "miyazaki94",
+   "nasa93"
+  ]
+ },
+ "decision_rules": {
+  "D1_ninety_percent_accuracy": "A claim of 90% accuracy is supported on a frozen dataset only if pred10 of the primary model is at least 0.90. Reported for the human estimate too where available.",
+  "D2_interval_honesty": "The primary model's intervals are honest on a frozen dataset at a given nominal level if the upper end of the Wilson 95% interval for coverage is at least that nominal level (i.e. coverage is not significantly below nominal).",
+  "D3_model_vs_rule_of_thumb": "The primary model beats median_productivity on a frozen dataset if its median absolute log error is lower AND a paired two-sided Wilcoxon signed-rank test on absolute log errors has p < 0.05 after Holm correction over the two frozen datasets. Not applicable if the primary model is median_productivity.",
+  "D4_model_vs_human": "On kitchenham only: the primary model and the original first (human) estimate differ if a paired two-sided Wilcoxon test on absolute log errors has p < 0.05; the direction is given by the sign of the median difference.",
+  "D5_range_to_announce": "Report factor_80 and factor_90 of the primary model on each frozen dataset."
+ },
+ "evaluation": "Leave-one-out per project. Each project gets a point prediction from a model fitted on all the others, and a jackknife+ interval at nominal 80% and 90%. All metrics use only these out-of-sample predictions.",
+ "inputs": "Functional size only (function points or KLOC, as recorded in each dataset). No other feature, no project description. Effort in the dataset's own unit.",
+ "metrics": [
+  "pred10, pred25: share of projects whose point prediction is within 10% / 25% of the actual effort",
+  "median absolute log error and median magnitude of relative error (MdMRE)",
+  "coverage of the nominal 80% and 90% jackknife+ intervals, with Wilson 95% intervals",
+  "median interval width, as the ratio upper/lower",
+  "factor_80, factor_90: the multiplicative factor f such that the actual effort lies in [prediction/f, prediction x f] for 80% / 90% of projects (empirical quantile of the absolute log error)"
+ ],
+ "models": {
+  "analogy_k": "mean ln(effort) of the k projects closest in ln(size), k in {1, 2, 3, 5}",
+  "loglog_ols": "ln(effort) = a + b ln(size), ordinary least squares",
+  "median_productivity": "effort = size x median(effort/size) over the training projects (the usual rule of thumb)"
+ },
+ "not_done_on_purpose": [
+  "No LLM-based estimator: the datasets contain no project descriptions, so 'LLM from text versus rules' cannot be tested here.",
+  "No multi-feature models: feature sets differ between datasets and several features are only known after the project.",
+  "No cross-dataset transfer and no time split.",
+  "No analysis of the tuning datasets beyond model selection."
+ ],
+ "primary_model": "analogy_k3",
+ "question": "How accurate can a size-based effort estimate honestly be, expressed as a range, and is a data-driven range better than a rule of thumb or the original human estimate?",
+ "seen_before_this_plan_was_written": "Before writing this plan I looked at column names, row counts and the minimum, median and maximum effort of all six datasets, the first rows of desharnais and kitchenham, and the distribution of effort/size in kitchenham. I had not fitted any model on any of them. The choice of which datasets are tuning and which are frozen was made after that look, on size and on the presence of a human estimate, not on any result.",
+ "tuning_rule": "On the four tuning datasets, rank the six models by median absolute log error (rank 1 = best, per dataset). The primary model is the one with the lowest mean rank; ties go to the earlier model in the order median_productivity, loglog_ols, analogy_k1, analogy_k2, analogy_k3, analogy_k5. No other tuning is done. The chosen model is written into this file at freeze time."
+}

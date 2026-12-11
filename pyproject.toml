@@ -1,0 +1,10 @@
+[project]
+name = "effort-estimation-lab"
+version = "0.1.0"
+description = "A pre-registered backtest of software effort estimation ranges on public data"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["pandas", "numpy", "scipy", "matplotlib"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
